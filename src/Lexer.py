@@ -1,48 +1,67 @@
 import ply.lex as lex
+import re
 
-# Palavras importantes (já definidas) no FORTRAN
+# Palavras importantes (já definidas) no FORTRAN ->
 keywords = {
     "program": "PROGRAM",
+	"print": "PRINT",
     "end": "END",
     "integer": "INTEGER",
-    "real": "REAL",
+	"read": "READ",
+	"do": "DO",
+	"continue": "CONTINUE",
     "logical": "LOGICAL",
+    "real": "REAL",
     "if": "IF",
     "then": "THEN",
     "else": "ELSE",
-    "do": "DO",
+	"endif": "ENDIF",
     "goto": "GOTO",
-	"stop": "STOP",
-	"pause": "PAUSE",
+	"function": "FUNCTION",
 	"return": "RETURN",
-	"assign": "ASSIGN",
-	"continue": "CONTINUE",
-	"print": "PRINT",
-	"read": "READ",
 }
 
-
+# Simbolos Particulares
 tokens = [
-    "ID",
-    "NUMBER", "STRING",
+    "ID", "NUMBER", "STRING",
     "PLUS", "MINUS", "TIMES", "DIVIDE",
-    "EQUALS",
-    "LPAREN", "RPAREN",
-    "COMMA",
+    "ASSIGN",
+	"EQUAL", "DIFFERENT", "LESS", "LE", "GREATER", "GE",
+	"AND", "OR", "NOT", "TRUE", "FALSE",
+    "LPAREN", "RPAREN", "COMMA",
 ] + list(keywords.values())
+
+# Operações Matemáticas
+t_PLUS		= r"\+"
+t_MINUS		= r"-"
+t_TIMES		= r"\*"
+t_DIVIDE	= r"/"
+
+# Atribuição de variáveis
+t_ASSIGN	= r"="
+
+# Operações de comparação
+t_EQUAL		= r"\.EQ\."
+t_DIFFERENT	= r"\.NE\."
+t_LESS		= r"\.LT\."
+t_LE		= r"\.LE\."
+t_GREATER	= r"\.GT\."
+t_GE		= r"\.GE\."
+
+# Operações de lógica
+t_AND	= r"\.AND\."
+t_OR	= r"\.OR\."
+t_NOT	= r"\.NOT\."
+t_TRUE	= r"\.TRUE\."
+t_FALSE	= r"\.FALSE\."
+
+# "Linguagem currente"
+t_LPAREN	= r"\("
+t_RPAREN	= r"\)"
+t_COMMA		= r","
 
 
 t_ignore = ' \t'
-
-
-t_PLUS    = r"\+"
-t_MINUS   = r"-"
-t_TIMES   = r"\*"
-t_DIVIDE  = r"/"
-t_EQUALS  = r"="
-t_LPAREN  = r"\("
-t_RPAREN  = r"\)"
-t_COMMA   = r","
 
 
 def t_NUMBER(t):
@@ -52,7 +71,7 @@ def t_NUMBER(t):
 
 def t_STRING(t):
     r"'([^']*)'"
-    t.value = t.value[1:-1] # Para remover
+    t.value = t.value[1:-1] # Para remover aspas/pelicas
     return t
 
 def t_ID(t):
@@ -76,17 +95,5 @@ def t_error(t):
 
 
 
-lexer = lex.lex()
+lexer = lex.lex(reflags=re.IGNORECASE)
 
-
-
-data = """
-program hello
-print *, 'Ola, Mundo!'
-end
-"""
-
-lexer.input(data)
-
-for tok in lexer:
-    print(tok)
