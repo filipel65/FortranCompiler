@@ -13,6 +13,7 @@ end
 
 data2 = """
 program test
+!Querias
 logical l
 l = .false.
 if (l .eq. .false.) then

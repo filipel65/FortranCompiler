@@ -24,6 +24,7 @@ keywords = {
 # Simbolos Particulares
 tokens = [
     "ID", "NUMBER", "STRING",
+	"COMMENT",
     "PLUS", "MINUS", "TIMES", "DIVIDE",
     "ASSIGN",
 	"EQUAL", "DIFFERENT", "LESS", "LE", "GREATER", "GE",
