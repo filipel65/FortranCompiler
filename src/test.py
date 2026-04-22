@@ -13,10 +13,10 @@ end
 
 data2 = """
 program test
-!    Querias
+!    Querias Tudo não  era!
 logical l
 l = .false.
-if (l .eq. .false.) then
+if (l .Eq. .false.) then
     print *, "Falso"
 else
     print *, "Verdadeiro"

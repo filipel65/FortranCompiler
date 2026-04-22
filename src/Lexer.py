@@ -27,7 +27,7 @@ tokens = [
 	"COMMENT",
     "PLUS", "MINUS", "TIMES", "DIVIDE",
     "ASSIGN",
-	"EQUAL", "DIFFERENT", "LESS", "LE", "GREATER", "GE",
+	"EQUALS", "DIFFERENT", "LESS", "LE", "GREATER", "GE",
 	"AND", "OR", "NOT", "BOOLEAN",
     "LPAREN", "RPAREN", "COMMA",
 ] + list(keywords.values())
@@ -42,21 +42,21 @@ t_DIVIDE	= r"/"
 t_ASSIGN	= r"="
 
 # Operações de comparação
-t_EQUAL		= r"\.(EQ|eq)\."
-t_DIFFERENT	= r"\.(NE|ne)\."
-t_LESS		= r"\.(LT|lt)\."
-t_LE		= r"\.(LE|le)\."
-t_GREATER	= r"\.(GT|gt)\."
-t_GE		= r"\.(GE|ge)\."
+t_EQUALS		= r"\.[eE][qQ]\."
+t_DIFFERENT	= r"\.[nN][eE]\."
+t_LESS		= r"\.[lL][tT]\."
+t_LE		= r"\.[lL][eE]\."
+t_GREATER	= r"\.[gG][tT]\."
+t_GE		= r"\.[gG][eE]\."
 
 # Operações de lógica
-t_AND	= r"\.(AND|and)\."
-t_OR	= r"\.(OR|or)\."
-t_NOT	= r"\.(NOT|not)\."
+t_AND	= r"\.[Aa][Nn][Dd]\."
+t_OR	= r"\.[Oo][Rr]\."
+t_NOT	= r"\.[Nn][Oo][Tt]\."
 
 def t_BOOLEAN(t):
-	r"\.((TRUE|FALSE)|(true|false))\."
-	t.value = True if (t.value == ".TRUE." or t.value == ".true.") else False
+	r"\.([Tt][Rr][Uu][Ee]|[Ff][Aa][Ll][Ss][Ee])\."
+	t.value = True if (t.value.lower() == ".true.") else False
 	return t
 
 # "Linguagem currente"
@@ -93,7 +93,7 @@ def t_COMMENT(t):
 	r"![^\n]*"
 	t.value = t.value[1:] # Tira o ! para deixar o comentátio em si
 	t.value = t.value.strip() # Remove espaços/tabs antes e depois
-	pass
+	return t
 
 def t_newline(t):
 	r"\n+"
