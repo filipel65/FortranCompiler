@@ -4,19 +4,19 @@ import re
 # Palavras importantes (já definidas) no FORTRAN ->
 keywords = {
     "program": "PROGRAM",
-	"print": "PRINT",
     "end": "END",
-    "integer": "INTEGER",
+	"print": "PRINT",
 	"read": "READ",
 	"do": "DO",
 	"continue": "CONTINUE",
+	"goto": "GOTO",
+	"integer": "INTEGER",
     "logical": "LOGICAL",
     "real": "REAL",
     "if": "IF",
     "then": "THEN",
     "else": "ELSE",
 	"endif": "ENDIF",
-    "goto": "GOTO",
 	"function": "FUNCTION",
 	"return": "RETURN",
 }
@@ -27,7 +27,7 @@ tokens = [
     "PLUS", "MINUS", "TIMES", "DIVIDE",
     "ASSIGN",
 	"EQUAL", "DIFFERENT", "LESS", "LE", "GREATER", "GE",
-	"AND", "OR", "NOT", "TRUE", "FALSE",
+	"AND", "OR", "NOT", "BOOLEAN",
     "LPAREN", "RPAREN", "COMMA",
 ] + list(keywords.values())
 
@@ -41,19 +41,22 @@ t_DIVIDE	= r"/"
 t_ASSIGN	= r"="
 
 # Operações de comparação
-t_EQUAL		= r"\.EQ\."
-t_DIFFERENT	= r"\.NE\."
-t_LESS		= r"\.LT\."
-t_LE		= r"\.LE\."
-t_GREATER	= r"\.GT\."
-t_GE		= r"\.GE\."
+t_EQUAL		= r"\.(EQ|eq)\."
+t_DIFFERENT	= r"\.(NE|ne)\."
+t_LESS		= r"\.(LT|lt)\."
+t_LE		= r"\.(LE|le)\."
+t_GREATER	= r"\.(GT|gt)\."
+t_GE		= r"\.(GE|ge)\."
 
 # Operações de lógica
-t_AND	= r"\.AND\."
-t_OR	= r"\.OR\."
-t_NOT	= r"\.NOT\."
-t_TRUE	= r"\.TRUE\."
-t_FALSE	= r"\.FALSE\."
+t_AND	= r"\.(AND|and)\."
+t_OR	= r"\.(OR|or)\."
+t_NOT	= r"\.(NOT|not)\."
+
+def t_BOOLEAN(t):
+	r"\.((TRUE|FALSE)|(true|false))\."
+	t.value = True if (t.value == ".TRUE." or t.value == ".true.") else False
+	return t
 
 # "Linguagem currente"
 t_LPAREN	= r"\("
@@ -65,35 +68,38 @@ t_ignore = ' \t'
 
 
 def t_NUMBER(t):
-	r"\d+(\.\d+)?"
-	t.value = float(t.value) if '.' in t.value else int(t.value)
-	return t
+    r"\d+(\.\d+)?([eE][+-]?\d+)?" # Qualquer número ou em notação científica
+    if '.' in t.value or 'e' in t.value.lower():
+        t.value = float(t.value)
+    else:
+        t.value = int(t.value)
+    return t
+
 
 def t_STRING(t):
-    r"(\"[^\"]*\"|\'[^\']*\')" # Ou aceita com aspas ou com pelicas
-    t.value = t.value[1:-1]
+    r"(\"[^\"]*\"|\'[^\']*\')" # Ou aceita com aspas ou com pelicas, mas não as 2 ao mesmo tempo
+    t.value = t.value[1:-1] # Retirar as aspas/pelicas
     return t
 
 def t_ID(t):
-	r"[a-zA-Z][a-zA-Z0-9_]*"
-	t.value = t.value.lower()
-	t.type = keywords.get(t.value, "ID")
+	r"[A-Za-z_][A-Za-z0-9_]*"
+	val = t.value.lower()
+	t.type = keywords.get(val, "ID")
+	t.value = val
 	return t
+
+def t_COMMENT(t):
+	r"![^\n]*"
+	pass
 
 def t_newline(t):
 	r"\n+"
 	t.lexer.lineno += len(t.value)
-
-def t_COMMENT(t):
-	r"!.*"
-	pass
 
 def t_error(t):
 	print(f"Caracter ilegal: {t.value[0]}")
 	t.lexer.skip(1)
 
 
-
-
-lexer = lex.lex(reflags=re.IGNORECASE)
+lexer = lex.lex()
 

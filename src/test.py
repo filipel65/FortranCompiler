@@ -1,6 +1,6 @@
 from Lexer import lexer
 
-data = """
+data1 = """
 program test
 integer x
 x = 10
@@ -10,7 +10,22 @@ endif
 end
 """
 
-lexer.input(data)
+
+data2 = """
+program test
+logical l
+l = .false.
+if (l .eq. .false.) then
+    print *, "Falso"
+else
+    print *, "Verdadeiro"
+endif
+end
+"""
+
+
+
+lexer.input(data2)
 
 for tok in lexer:
     print(tok)
