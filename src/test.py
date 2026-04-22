@@ -2,7 +2,7 @@ from Lexer import lexer
 
 data1 = """
 program test
-integer x
+integer x 
 x = 10
 if (x .eq. 10) then
     print *, 'OK'
@@ -13,7 +13,7 @@ end
 
 data2 = """
 program test
-!Querias
+!    Querias
 logical l
 l = .false.
 if (l .eq. .false.) then

@@ -91,6 +91,8 @@ def t_ID(t):
 
 def t_COMMENT(t):
 	r"![^\n]*"
+	t.value = t.value[1:] # Tira o ! para deixar o comentátio em si
+	t.value = t.value.strip() # Remove espaços/tabs antes e depois
 	pass
 
 def t_newline(t):
