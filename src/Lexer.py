@@ -1,7 +1,7 @@
 import ply.lex as lex
 import re
 
-# Palavras importantes (já definidas) no FORTRAN ->
+# Palavras importantes (já definidas) no FORTRAN
 keywords = {
     "program": "PROGRAM",
     "end": "END",
@@ -89,20 +89,20 @@ def t_ID(t):
 	t.value = val
 	return t
 
+# Comentários vão ser ignorados neste compilador
 def t_COMMENT(t):
 	r"![^\n]*"
 	t.value = t.value[1:] # Tira o ! para deixar o comentátio em si
 	t.value = t.value.strip() # Remove espaços/tabs antes e depois
-	return t
+	pass
 
 def t_newline(t):
 	r"\n+"
 	t.lexer.lineno += len(t.value)
 
 def t_error(t):
-	print(f"Caracter ilegal: {t.value[0]}")
+	print(f"Caracter ilegal: '{t.value[0]}' na linha {t.lineno}")
 	t.lexer.skip(1)
 
 
 lexer = lex.lex()
-
