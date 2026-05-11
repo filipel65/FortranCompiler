@@ -23,7 +23,7 @@ def p_program(p):
 def p_instructions(p):
     """
     instructions : instructions instruction
-                | instruction
+                 | instruction
     """
     if len(p) == 3:
         p[0] = p[1] + [p[2]]
@@ -52,22 +52,42 @@ def p_instruction_assignment(p):
 # Print
 def p_instruction_print(p):
     """
-    instruction : PRINT TIMES print_list
+    instruction : PRINT TIMES COMMA print_list
     """
-    p[0] = ("print", p[3])
+    p[0] = ("print", p[4])
 
 # definir read
-
+def p_instruction_read(p):
+    """
+    instruction : READ TIMES COMMA read_list
+    """
+    p[0] = ("read", p[4])
 
 # definir if
-
+def p_instruction_conditional(p):
+    """
+    instruction : IF LPAREN expression RPAREN THEN instructions else_list ENDIF
+    """
+    p[0] = ("if", p[3], p[6], p[7])
 
 # definir do
+def p_instruction_do(p):
+   """
+   instruction : NUMBER DO VAR ASSIGN expression COMMA expression instructions NUMBER CONTINUE
+   """
+   p[0] = ("do", p[1], p[3], p[5], p[7], p[8]) # do, label, variavel, expr inicial, expr final, corpo DO
+
+
+# Goto -> escapar do label
+def p_instruction_goto(p):
+    """
+    instruction : GOTO NUMBER
+    """
+    p[0] = ("goto", p[2])
 
 
 
 # Expressão #
-
 # Numérica
 def p_expression_arithmetic(p):
     """
@@ -78,6 +98,7 @@ def p_expression_arithmetic(p):
     """
     p[0] = ("arithmetic", p[2], p[1], p[3])
 
+# Relacional
 def p_expression_comparison(p):
     """
     expression : expression EQUALS expression
@@ -89,6 +110,7 @@ def p_expression_comparison(p):
     """
     p[0] = ("comparison", p[2], p[1], p[3])
 
+# Lógica
 def p_expression_logic(p):
     """
     expression : expression AND expression
@@ -132,16 +154,24 @@ def p_expression_boolean(p):
     p[0] = ("boolean", p[1])
 
     
+def p_empty(p):
+    """
+    empty :
+    """
+    p[0] = None
 
 def p_error(p):
     print("Erro sintático", p)
+
+
+
 
 # Definir Auxiliares #
 
 def p_print_list(p):
     """
     print_list : print_list COMMA expression
-              | expression
+               | expression
     """
     if len(p) == 4:
         p[0] = p[1] + [p[3]] # Adicionar expression à print_list
@@ -157,6 +187,26 @@ def p_var_list(p):
         p[0] = p[1] + [p[3]]
     else:
         p[0] = [p[1]]
+
+def p_read_list(p):
+    """
+    read_list : read_list COMMA VAR
+              | VAR
+    """
+    if len(p) == 4:
+        p[0] = p[1] + [p[3]]
+    else:
+        p[0] = p[1]
+
+def p_else_list(p):
+    """
+    else_list : ELSE instructions
+              | empty
+    """
+    if len(p) == 3:
+        p[0] = p[2]
+    else:
+        p[0] = None
 
 
 

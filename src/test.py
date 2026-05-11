@@ -7,6 +7,8 @@ integer x
 x = 10
 if (x .eq. 10) then
     print *, 'OK'
+else
+    read *, x
 endif
 end
 """
@@ -21,13 +23,8 @@ end
 """
 
 
-lexer.input(data2)
-
-for tok in lexer:
-    print(tok)
-
-
-result = parser.parse(data2, lexer=lexer)
+lexer.input(data1)
+result = parser.parse(data1, lexer=lexer)
 
 print("\n===== AST =====\n")
 print(result)
