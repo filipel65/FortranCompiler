@@ -1,5 +1,4 @@
 import ply.lex as lex
-import re
 
 # Palavras importantes (já definidas) no FORTRAN
 keywords = {
