@@ -23,7 +23,7 @@ keywords = {
 
 # Simbolos Particulares
 tokens = [
-    "ID", "NUMBER", "STRING",
+    "VAR", "NUMBER", "STRING",
 	"COMMENT",
     "PLUS", "MINUS", "TIMES", "DIVIDE",
     "ASSIGN",
@@ -82,10 +82,10 @@ def t_STRING(t):
     t.value = t.value[1:-1] # Retirar as aspas/pelicas
     return t
 
-def t_ID(t):
+def t_VAR(t):
 	r"[A-Za-z_][A-Za-z0-9_]*"
 	val = t.value.lower()
-	t.type = keywords.get(val, "ID")
+	t.type = keywords.get(val, "VAR")
 	t.value = val
 	return t
 

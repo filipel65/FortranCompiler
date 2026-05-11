@@ -1,4 +1,5 @@
 from Lexer import lexer
+from Parser import parser
 
 data1 = """
 program test
@@ -16,17 +17,17 @@ program test
 !    Querias Tudo não  era!
 logical l
 l = .false.
-if (l .Eq. .false.) then
-    print *, "Falso"
-else
-    print *, "Verdadeiro"
-endif
 end
 """
-
 
 
 lexer.input(data2)
 
 for tok in lexer:
     print(tok)
+
+
+result = parser.parse(data2, lexer=lexer)
+
+print("\n===== AST =====\n")
+print(result)
