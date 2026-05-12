@@ -108,9 +108,12 @@ def p_instruction_do(p):
 # Goto
 def p_instruction_goto(p):
     """
-    instruction : GOTO NUMBER
+    instruction : opt_label GOTO NUMBER
     """
-    p[0] = ("goto", p[2])
+    if p[1] is None:
+        p[0] = ("goto", p[3])
+    else:
+        p[0] = ("goto", p[1], p[3])
 
 
 
