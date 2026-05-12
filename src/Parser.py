@@ -1,6 +1,13 @@
 import ply.yacc as yacc
 from Lexer import tokens
 
+# ----------------------------------------------------------------------
+# Convenção da AST:
+# Todas as instruções têm o label como SEGUNDO elemento do tuplo.
+# Quando não existe label, esse elemento é None.
+# Exemplo: ("assign", None, "x", expr)   ou   ("assign", 10, "x", expr)
+# ----------------------------------------------------------------------
+
 
 # Definir prioridades
 precedence = (
@@ -48,20 +55,14 @@ def p_instruction_declaration(p):
                 | opt_label REAL var_list
                 | opt_label LOGICAL var_list
     """
-    if p[1] is None:
-        p[0] = ("declare", p[2], p[3])
-    else:
-        p[0] = ("declare", p[1], p[2], p[3])
+    p[0] = ("declare", p[1], p[2], p[3])
 
 # Atribuição
 def p_instruction_assignment(p):
     """
     instruction : opt_label VAR ASSIGN expression
     """
-    if p[1] is None:
-        p[0] = ("assign", p[2], p[4])
-    else:
-        p[0] = ("assign", p[1], p[2], p[4])
+    p[0] = ("assign", p[1], p[2], p[4])
 
 
 # Print
@@ -69,40 +70,28 @@ def p_instruction_print(p):
     """
     instruction : opt_label PRINT TIMES COMMA print_list
     """
-    if p[1] is None:
-        p[0] = ("print", p[5])
-    else:
-        p[0] = ("print", p[1], p[5])
+    p[0] = ("print", p[1], p[5])
 
 # definir read
 def p_instruction_read(p):
     """
     instruction : opt_label READ TIMES COMMA read_list
     """
-    if p[1] is None:
-        p[0] = ("read", p[5])
-    else:
-        p[0] = ("read", p[1], p[5])
+    p[0] = ("read", p[1], p[5])
 
 # definir if
 def p_instruction_conditional(p):
     """
     instruction : opt_label IF LPAREN expression RPAREN THEN instructions else_list ENDIF
     """
-    if p[1] is None:
-        p[0] = ("if", p[4], p[7], p[8])
-    else:
-        p[0] = ("if", p[1], p[4], p[7], p[8])
+    p[0] = ("if", p[1], p[4], p[7], p[8])
 
 # definir do
 def p_instruction_do(p):
     """
     instruction : opt_label DO NUMBER VAR ASSIGN expression COMMA expression instructions NUMBER CONTINUE
     """
-    if p[1] is None:
-        p[0] = ("do", p[3], p[4], p[6], p[8], p[9]) # do, label do DO, variavel, expr inicial, expr final, corpo DO
-    else:
-        p[0] = ("do", p[1], p[3], p[4], p[6], p[8], p[9]) # do, label anterior, label do DO, variavel, expr inicial, expr final, corpo DO
+    p[0] = ("do", p[1], p[3], p[4], p[6], p[8], p[9])  # do, label anterior, label do DO, variavel, expr inicial, expr final, corpo DO
 
 
 # Goto
@@ -110,10 +99,7 @@ def p_instruction_goto(p):
     """
     instruction : opt_label GOTO NUMBER
     """
-    if p[1] is None:
-        p[0] = ("goto", p[3])
-    else:
-        p[0] = ("goto", p[1], p[3])
+    p[0] = ("goto", p[1], p[3])
 
 
 
