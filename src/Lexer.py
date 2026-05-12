@@ -23,7 +23,6 @@ keywords = {
 # Simbolos Particulares
 tokens = [
     "VAR", "NUMBER", "STRING",
-	"COMMENT",
     "PLUS", "MINUS", "TIMES", "DIVIDE",
     "ASSIGN",
 	"EQUALS", "DIFFERENT", "LESS", "LE", "GREATER", "GE",
@@ -89,11 +88,6 @@ def t_VAR(t):
 	return t
 
 # Comentários vão ser ignorados neste compilador
-def t_COMMENT(t):
-	r"![^\n]*"
-	t.value = t.value[1:] # Tira o ! para deixar o comentátio em si
-	t.value = t.value.strip() # Remove espaços/tabs antes e depois
-	pass
 
 def t_newline(t):
 	r"\n+"

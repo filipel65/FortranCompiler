@@ -18,6 +18,15 @@ def p_program(p):
     """
     p[0] = ("program", p[2], p[3])
 
+#Definir uma função -> conjunto de instruções com valor de retorno
+def p_function(p):
+    """
+    function : INTEGER FUNCTION VAR LPAREN args_values RPAREN instructions RETURN END
+             | LOGICAL FUNCTION VAR LPAREN args_values RPAREN instructions RETURN END
+             | REAL FUNCTION VAR LPAREN args_values RPAREN instructions RETURN END
+    """
+    p[0] = ("function", p[1], p[3], p[5], p[7]) # tipo de retorno, nome, argumentos, corpo da função
+
 # Definir instruções -> tudo o que é possivel fazer
 # Podemos ter várias instruções, mas acabamos com 1 instrução
 def p_instructions(p):
@@ -35,50 +44,68 @@ def p_instructions(p):
 # Declaração
 def p_instruction_declaration(p):
     """
-    instruction : INTEGER var_list
-                | REAL var_list
-                | LOGICAL var_list
+    instruction : opt_label INTEGER var_list
+                | opt_label REAL var_list
+                | opt_label LOGICAL var_list
     """
-    p[0] = ("declare", p[1], p[2])
+    if p[1] is None:
+        p[0] = ("declare", p[2], p[3])
+    else:
+        p[0] = ("declare", p[1], p[2], p[3])
 
 # Atribuição
 def p_instruction_assignment(p):
     """
-    instruction : VAR ASSIGN expression
+    instruction : opt_label VAR ASSIGN expression
     """
-    p[0] = ("assign", p[1], p[3])
+    if p[1] is None:
+        p[0] = ("assign", p[2], p[4])
+    else:
+        p[0] = ("assign", p[1], p[2], p[4])
 
 
 # Print
 def p_instruction_print(p):
     """
-    instruction : PRINT TIMES COMMA print_list
+    instruction : opt_label PRINT TIMES COMMA print_list
     """
-    p[0] = ("print", p[4])
+    if p[1] is None:
+        p[0] = ("print", p[5])
+    else:
+        p[0] = ("print", p[1], p[5])
 
 # definir read
 def p_instruction_read(p):
     """
-    instruction : READ TIMES COMMA read_list
+    instruction : opt_label READ TIMES COMMA read_list
     """
-    p[0] = ("read", p[4])
+    if p[1] is None:
+        p[0] = ("read", p[5])
+    else:
+        p[0] = ("read", p[1], p[5])
 
 # definir if
 def p_instruction_conditional(p):
     """
-    instruction : IF LPAREN expression RPAREN THEN instructions else_list ENDIF
+    instruction : opt_label IF LPAREN expression RPAREN THEN instructions else_list ENDIF
     """
-    p[0] = ("if", p[3], p[6], p[7])
+    if p[1] is None:
+        p[0] = ("if", p[4], p[7], p[8])
+    else:
+        p[0] = ("if", p[1], p[4], p[7], p[8])
 
 # definir do
 def p_instruction_do(p):
-   """
-   instruction : NUMBER DO VAR ASSIGN expression COMMA expression instructions NUMBER CONTINUE
-   """
-   p[0] = ("do", p[1], p[3], p[5], p[7], p[8]) # do, label, variavel, expr inicial, expr final, corpo DO
+    """
+    instruction : opt_label DO NUMBER VAR ASSIGN expression COMMA expression instructions NUMBER CONTINUE
+    """
+    if p[1] is None:
+        p[0] = ("do", p[3], p[4], p[6], p[8], p[9]) # do, label do DO, variavel, expr inicial, expr final, corpo DO
+    else:
+        p[0] = ("do", p[1], p[3], p[4], p[6], p[8], p[9]) # do, label anterior, label do DO, variavel, expr inicial, expr final, corpo DO
 
 
-# Goto -> escapar do label
+# Goto
 def p_instruction_goto(p):
     """
     instruction : GOTO NUMBER
@@ -153,6 +180,13 @@ def p_expression_boolean(p):
     """
     p[0] = ("boolean", p[1])
 
+# Atribuição de variáveis a funções
+def p_expression_function_call(p):
+    """
+    expression : VAR LPAREN args_values RPAREN
+    """
+    p[0] = ("call", p[1], p[3]) # chamar a função, variavel da atribuição do resultado, argumentos
+
     
 def p_empty(p):
     """
@@ -209,6 +243,46 @@ def p_else_list(p):
         p[0] = None
 
 
+def p_args_values(p):
+    """
+    args_values : args_values COMMA expression
+               | expression
+               | empty
+    """
+    if len(p) == 4:
+        p[0] = p[1] + [p[3]]
+    elif p[1] is None:
+        p[0] = []
+    else:
+        p[0] = [p[1]]
 
-start = "program"
+
+# label é coisa opcional
+def p_optional_label(p):
+    """
+    opt_label : NUMBER
+              | empty
+    """
+    p[0] = p[1]
+
+
+# Definir o coemço e o fim do script
+def p_file(p):
+    """
+    file : file unit
+         | unit
+    """
+    if len(p) == 3:
+        p[0] = p[1] + [p[2]]
+    else:
+        p[0] = [p[1]]
+
+def p_unit(p):
+    """
+    unit : program
+         | function
+    """
+    p[0] = p[1]
+
+start = "file"
 parser = yacc.yacc()
