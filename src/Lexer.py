@@ -88,6 +88,7 @@ def t_VAR(t):
 	return t
 
 # Comentários vão ser ignorados neste compilador
+t_ignore_comment = r"![^\n]*"
 
 def t_newline(t):
 	r"\n+"
