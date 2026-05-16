@@ -4,7 +4,7 @@
 
 ## 1. Introdução
 
-Este projeto tem como objetivo o desenvolvimento de um compilador simplificado para linguagem FORTRAN
+Este projeto tem como objetivo o desenvolvimento de um compilador simplificado para linguagem FORTRAN.
 
 A linguagem suporta:
 - Declarações de variáveis
@@ -14,12 +14,27 @@ A linguagem suporta:
 - Entrada e saída (`read`, `print`)
 - Funções
 
+O compilador traduz código FORTRAN para código da EWVM (Educational Web Virtual Machine), uma máquina virtual de pilha desenvolvida pela Universidade do Minho, acessível em https://ewvm.epl.di.uminho.pt.
+
+
 
 ## 2. Arquitetura do Sistema
 
-O sistema encontra-se dividido em alguns ficheiros:
-- 'Lexer.py'    -> responsável pela análise léxica
-- 'Parser.py'   -> responsável pela análise sintática
+O sistema encontra-se dividido nos seguintes ficheiros:
+- `Lexer.py`    -> responsável pela análise léxica
+- `Parser.py`   -> responsável pela análise sintática
+- `anasem.py`   -> responsável pela análise semântica
+- `tradutor.py` -> responsável pela geração de código EWVM
+- `compiler.py` -> orquestrador que liga todas as fases
+
+O fluxo de compilação é:
+
+```
+ficheiro.f -> Lexer -> Parser -> Anasem -> Tradutor -> ficheiro.vm
+              tokens   AST       AST + ST   código EWVM
+```
+
+Cada fase só começa quando a anterior termina com sucesso. Se houver erro, o processo é interrompido com uma mensagem clara em `stderr`.
 
 
 
@@ -65,7 +80,12 @@ Qualquer que seja, são removidas durante o processamento.
 As variáveis são reconhecidos por uma expressão regular geral, sendo posteriormente verificado se correspondem a alguma "keyword".
 
 
-### 3.5 Erros
+### 3.5 Comentários
+
+Os comentários em FORTRAN começam com `!` e estendem-se até ao fim da linha. São ignorados pelo lexer, não produzindo qualquer token.
+
+
+### 3.6 Erros
 
 Quando é encontrado algum erro, este é impresso, em conjunto com o seu número de linha. Depois, é ignorado para a análise continuar.
 
@@ -93,6 +113,8 @@ Todas as instruções têm os dois primeiros campos dos seus tuplos em comum
 -> Uma "label" opcional que pode aparecer ou não no inicio da linha.
 
 Inicialmente, a label foi integrada na definição de "instructions", o que originou conflitos devido à ambiguidade introduzida pelo uso de 'NUMBER' em múltiplos contextos (labels e expressões). Para resolver este problema, optou-se por associar uma "opt_label" a cada regra individual de instruction.
+
+Inicialmente, a label só aparecia no tuplo da instrução quando existia, o que tornava os tuplos de tamanhos variáveis. Para facilitar a fase seguinte (análise semântica), uniformizou-se a estrutura: o segundo elemento do tuplo é **sempre** o label, sendo `None` quando não há label no código fonte. Isto evita ter de verificar o tamanho do tuplo a cada acesso.
 
 ##### Declarações
 As instruções de declaração são representadas por:
@@ -177,4 +199,216 @@ Logo, decidimos adotar uma estratégia de que programa ou função estariam um n
 
 
 
+## 5. Análise Semântica
 
+
+### 5.1 Objetivo
+
+A análise semântica recebe a AST produzida pelo parser e tem dois objetivos:
+- Validar o programa (deteção de erros que não são sintáticos, como uso de variáveis não declaradas ou tipos incompatíveis).
+- Construir uma **tabela de símbolos** que regista cada variável com o seu tipo e endereço de memória, informação essencial para o tradutor.
+
+
+### 5.2 Tabela de Símbolos
+
+Implementada como uma classe `SymbolTable` com:
+- `addresses`: dicionário `{nome: endereço}` que mapeia cada variável a uma posição de memória na EWVM
+- `types`: dicionário `{nome: tipo}` que guarda o tipo de cada variável
+- `arrays`: dicionário com metadados de arrays (endereço base, tamanho, tipo dos elementos)
+- `next_address`: contador para atribuir endereços sequencialmente
+
+O endereço começa em 0 e é incrementado a cada nova variável declarada. Para arrays, são reservadas tantas posições consecutivas quantos os elementos do array.
+
+Os tipos válidos são `integer`, `real` e `logical`. Qualquer outro é rejeitado.
+
+
+### 5.3 Validações Realizadas
+
+A análise semântica é feita em **duas passagens** sobre a AST:
+
+1. **Primeira passagem** — percorre as declarações e popula a tabela de símbolos. Deteta:
+   - Tipos inválidos
+   - Variáveis declaradas mais do que uma vez
+
+2. **Segunda passagem** — percorre as restantes instruções e valida o uso das variáveis. Deteta:
+   - Uso de variáveis não declaradas
+   - Tipos incompatíveis em atribuições (ex: atribuir uma string a uma variável `integer`)
+   - Condição de `IF` que não seja do tipo `logical`
+   - Operandos não numéricos em operações aritméticas
+   - Operandos não lógicos em operações `.AND.`, `.OR.` e `.NOT.`
+
+Para fazer estas validações, foi implementada uma função auxiliar `infer_type` que infere o tipo de uma expressão a partir da AST. Esta função é reutilizada no tradutor.
+
+
+### 5.4 Função MOD
+
+A função built-in `MOD(a, b)` é tratada como um caso especial. O parser representa-a com a mesma estrutura usada para chamadas de função (`("call", "mod", [a, b])`). Na análise semântica:
+- Valida-se que tem exatamente 2 argumentos
+- Valida-se que ambos são numéricos
+- O tipo de retorno é `integer`
+
+
+### 5.5 Promoção Automática de Tipos
+
+Em FORTRAN 77, atribuições entre `integer` e `real` são permitidas (com conversão automática). A análise semântica aceita esta promoção em ambas as direções, deixando para o tradutor a tarefa de emitir as instruções de conversão.
+
+
+
+## 6. Geração de Código
+
+
+### 6.1 EWVM
+
+A máquina virtual alvo é a EWVM, uma máquina de pilha com instruções principais como:
+- **Empilhar/desempilhar:** `PUSHI`, `PUSHF`, `PUSHS`, `PUSHG addr`, `STOREG addr`
+- **Aritmética integer:** `ADD`, `SUB`, `MUL`, `DIV`, `MOD`
+- **Aritmética float:** `FADD`, `FSUB`, `FMUL`, `FDIV`
+- **Conversões:** `ITOF` (integer → float), `FTOI` (float → integer), `ATOI`, `ATOF`
+- **Comparações:** `INF`, `INFEQ`, `SUP`, `SUPEQ`, `EQUAL`, mais versões `F...` para reais
+- **Controlo:** `JUMP label`, `JZ label`
+- **I/O:** `READ`, `WRITEI`, `WRITEF`, `WRITES`, `WRITELN`
+- **Início/fim:** `START`, `STOP`
+
+
+### 6.2 Estrutura do Tradutor
+
+O tradutor está implementado na classe `Translator`, que recebe a AST e a tabela de símbolos. Tem três métodos principais:
+- `translate()` — emite `START`, percorre o programa e emite `STOP` no fim
+- `translate_instruction(instr)` — despacha conforme o tipo de instrução
+- `translate_expression(expr)` — despacha conforme o tipo de expressão, deixando o valor no topo da pilha
+
+O código gerado é acumulado numa lista e devolvido como uma única string no fim.
+
+
+### 6.3 Tradução de Expressões
+
+Cada tipo de expressão é traduzido emitindo as instruções EWVM correspondentes:
+- **Números literais** → `PUSHI` (inteiros) ou `PUSHF` (reais)
+- **Strings literais** → `PUSHS "texto"`
+- **Booleanos** → `PUSHI 0` ou `PUSHI 1`
+- **Variáveis** → `PUSHG addr`, com o endereço vindo da tabela de símbolos
+- **Aritméticas** → operandos seguidos da operação (`ADD`, `SUB`, etc.)
+- **Comparações** → operandos seguidos de `INF`, `SUP`, `EQUAL`, etc.
+
+Para os operadores lógicos, e como a EWVM não tem instruções `AND` ou `OR` diretas, usaram-se truques aritméticos:
+- `.and.` → `MUL` (1*1=1, qualquer*0=0)
+- `.or.` → `ADD` (em contexto de `JZ`, qualquer valor diferente de 0 é considerado verdadeiro)
+- `.not.` → `NOT`
+
+
+### 6.4 Promoção de Tipos
+
+Quando uma operação envolve operandos de tipos diferentes (`integer` e `real`), o tradutor promove o `integer` para `real` com `ITOF` antes da operação, e usa as versões `F...` das instruções. O mesmo se aplica em atribuições — se o tipo da expressão não bate com o da variável, é emitida uma conversão antes do `STOREG`.
+
+
+### 6.5 Tradução de Instruções
+
+- **`print`** — para cada expressão, traduz e emite a instrução de escrita certa (`WRITEI`, `WRITEF` ou `WRITES`). No fim emite `WRITELN`.
+- **`assign`** — traduz a expressão, aplica conversão de tipo se necessário, emite `STOREG`.
+- **`read`** — para cada variável, emite `READ`, depois `ATOI` ou `ATOF` consoante o tipo, depois `STOREG`.
+- **`if`** — traduz a condição, salta com `JZ` para o `else` (ou para o fim, se não houver `else`). Usa labels únicos gerados internamente (`else_N`, `endif_N`).
+- **`do`** — inicializa a variável, emite a comparação `var <= fim`, traduz o corpo, incrementa a variável e volta ao início. O label do `CONTINUE` em FORTRAN é mapeado para um label `L<numero>` na EWVM.
+- **`goto`** — emite `JUMP L<destino>`.
+
+Para evitar colisões entre labels do código FORTRAN e labels internos do tradutor, os primeiros são prefixados com `L` (ex: `10 CONTINUE` em FORTRAN gera `L10:` na EWVM).
+
+
+
+## 7. Compilador
+
+O ficheiro `compiler.py` é o orquestrador que liga todas as fases. Recebe um ficheiro `.f` como entrada e produz um ficheiro `.vm` como saída.
+
+O fluxo é:
+1. **Leitura** do ficheiro de entrada.
+2. **Análise léxica + sintática** com `parser.parse()`, produzindo a AST.
+3. **Análise semântica** com `semantics(ast)`, produzindo a tabela de símbolos.
+4. **Geração de código** com `Translator(ast, symbol_table).translate()`.
+5. **Escrita** do código gerado no ficheiro `.vm`.
+
+Em qualquer fase, erros levam à terminação imediata com mensagem clara em `stderr` e código de saída 1. Os erros semânticos (que são `ValueError` levantados pela análise semântica) são apanhados e prefixados com `"Erro semantico:"` para dar contexto.
+
+Por defeito, o ficheiro de saída tem o mesmo nome do input mas com extensão `.vm`. Pode ser sobreposto com a opção `-o`.
+
+
+
+## 8. Testes
+
+O compilador foi testado com os exemplos do enunciado:
+
+| Exemplo | Estado |
+|---|---|
+| 1. Olá Mundo | OK |
+| 2. Fatorial | OK |
+| 3. Verificação de Número Primo | OK |
+| 4. Soma de Lista de Inteiros | Limitações (ver secção 9) |
+| 5. Conversor de Bases | Limitações (ver secção 9) |
+
+Para cada exemplo foi criado um ficheiro `.f` correspondente. O `.vm` gerado foi validado manualmente na EWVM.
+
+
+
+## 9. Dificuldades e Limitações
+
+
+### 9.1 Dificuldades Encontradas
+
+- **Uniformização da AST.** A representação inicial dos labels nas instruções produzia tuplos de tamanhos variáveis (com ou sem label), o que complicava a análise semântica. A solução foi normalizar o label para a segunda posição do tuplo, sendo `None` quando ausente.
+
+- **Conflitos no parser causados pelos labels.** Os labels são `NUMBER`, mas `NUMBER` também aparece em expressões. Para evitar ambiguidades, foi criada uma regra `opt_label` específica para cada regra de instrução.
+
+- **Distinção entre acesso a array e chamada de função.** Em FORTRAN, `NUMS(I)` e `MOD(N, B)` têm sintaxe idêntica. A decisão foi deixar o parser produzir o mesmo nó (`call`) para ambos, e fazer a distinção na análise semântica consultando a tabela de símbolos.
+
+- **Falta de instruções AND/OR na EWVM.** A solução foi simular com aritmética (`MUL` para AND, `ADD` para OR), aproveitando que a EWVM trata qualquer valor não-zero como verdadeiro em `JZ`.
+
+- **Decisão de promoção de tipos.** Há vários sítios onde é preciso emitir `ITOF` ou `FTOI`: em operações aritméticas mistas, em comparações, e em atribuições. A lógica é semelhante em todos, mas tem detalhes diferentes.
+
+
+### 9.2 Limitações Conhecidas
+
+- **Funções definidas pelo utilizador.** O parser aceita declarações de funções, mas a análise semântica e o tradutor não as tratam. O Exemplo 5 do enunciado (Conversor de Bases) depende disto.
+- **Atribuição a elementos de arrays.** O parser não suporta `NUMS(I) = ...` no lado esquerdo de uma atribuição. Por isso o Exemplo 4 (Soma de Array) não é totalmente compilável.
+- **Validação de labels do GOTO.** A análise semântica não verifica se o label de destino de um `GOTO` existe efetivamente no programa.
+- **Optimização de código.** Não foi implementada nenhuma otimização — o código gerado segue diretamente a estrutura da AST.
+
+
+
+## 10. Como Executar
+
+
+### Requisitos
+- Python 3
+- Biblioteca PLY (`pip install ply`)
+
+
+### Compilar um programa
+
+```
+python compiler.py exemplo.f
+```
+
+Isto produz `exemplo.vm` no mesmo diretório.
+
+Para especificar um nome de saída diferente:
+
+```
+python compiler.py exemplo.f -o saida.vm
+```
+
+
+### Correr o programa
+
+1. Aceder a https://ewvm.epl.di.uminho.pt
+2. Copiar o conteúdo do `.vm` gerado
+3. Colar no editor da EWVM
+4. Se o programa usa `READ`, preencher o campo Input antes de executar
+5. Carregar em **Run**
+
+
+
+## 11. Conclusão
+
+O projeto resultou num compilador funcional para um subconjunto representativo do FORTRAN 77, capaz de gerar código executável para a EWVM. As principais construções da linguagem (declarações, atribuições, expressões, controlo de fluxo, I/O) estão suportadas e foram validadas com exemplos do enunciado.
+
+A divisão do trabalho em fases bem separadas (lexer, parser, semântica, tradutor) permitiu desenvolver e testar cada componente isoladamente antes de integrar. A uniformização da AST entre as fases revelou-se uma decisão importante, simplificando bastante o código que a consome.
+
+Como trabalho futuro, seria interessante completar o suporte a funções definidas pelo utilizador e à atribuição a elementos de arrays, o que cobriria todos os exemplos do enunciado.
