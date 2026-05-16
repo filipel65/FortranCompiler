@@ -92,6 +92,8 @@ Todas as instruções têm os dois primeiros campos dos seus tuplos em comum
 -> Primeiro campo é sempre o tipo da instrução (explicação mais detalhada ao longo do relatório)
 -> Uma "label" opcional que pode aparecer ou não no inicio da linha.
 
+Inicialmente, a label foi integrada na definição de "instructions", o que originou conflitos devido à ambiguidade introduzida pelo uso de 'NUMBER' em múltiplos contextos (labels e expressões). Para resolver este problema, optou-se por associar uma "opt_label" a cada regra individual de instruction.
+
 ##### Declarações
 As instruções de declaração são representadas por:
 -> ("declare", label, tipo da variável, lista de variáveis)
