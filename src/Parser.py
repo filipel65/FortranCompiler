@@ -57,6 +57,15 @@ def p_instruction_declaration(p):
     """
     p[0] = ("declare", p[1], p[2], p[3])
 
+# Declaração de array
+def p_instruction_declaration_array(p):
+    """
+    instruction : opt_label INTEGER VAR LPAREN NUMBER RPAREN
+                | opt_label REAL VAR LPAREN NUMBER RPAREN
+                | opt_label LOGICAL VAR LPAREN NUMBER RPAREN
+    """
+    p[0] = ("declare_array", p[1], p[2], p[3], p[5])
+
 # Atribuição
 def p_instruction_assignment(p):
     """
@@ -91,7 +100,7 @@ def p_instruction_do(p):
     """
     instruction : opt_label DO NUMBER VAR ASSIGN expression COMMA expression instructions NUMBER CONTINUE
     """
-    p[0] = ("do", p[1], p[3], p[4], p[6], p[8], p[9])  # do, label anterior, label do DO, variavel, expr inicial, expr final, corpo DO
+    p[0] = ("do", p[1], p[3], p[4], p[6], p[8], p[9], p[10])  # do, label anterior, label do DO, variavel, expr inicial, expr final, corpo DO, label do CONTINUE
 
 
 # Goto
