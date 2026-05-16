@@ -34,6 +34,11 @@ class Translator:
     def translate_instruction(self, instr):
         kind = instr[0]
 
+        # Se a instrucao tiver um label Fortran, emiti-lo antes do codigo.
+        # (instr[1] e o label opcional na convencao uniformizada da AST)
+        if isinstance(instr[1], int):
+            self.code.append(f"L{instr[1]}:")
+
         if kind == "print":
             # ('print', label, [exprs])
             for expr in instr[2]:
@@ -120,39 +125,43 @@ class Translator:
             corpo = instr[6]
 
             var_addr = self.st.get_address(var)
-            do_start = self.new_label("do")
-            end_label = f"L{label_do}"  # label visivel ao Fortran (CONTINUE)
+            start_label = self.new_label("do")
+            exit_label = f"L{label_do}"  # corresponde ao CONTINUE final
 
-            # i = ini
+            # var = ini
             self.translate_expression(ini)
             self.code.append(f"STOREG {var_addr}")
 
-            # do_start:
-            self.code.append(f"{do_start}:")
+            # inicio do ciclo
+            self.code.append(f"{start_label}:")
 
-            # i <= fim?
+            # testar var <= fim; se falso, sair
             self.code.append(f"PUSHG {var_addr}")
             self.translate_expression(fim)
             self.code.append("INFEQ")
-
-            # se falso, sair para o CONTINUE final
-            self.code.append(f"JZ {end_label}")
+            self.code.append(f"JZ {exit_label}")
 
             # corpo
             for sub in corpo:
                 self.translate_instruction(sub)
 
-            # i = i + 1
+            # var = var + 1
             self.code.append(f"PUSHG {var_addr}")
             self.code.append("PUSHI 1")
             self.code.append("ADD")
             self.code.append(f"STOREG {var_addr}")
 
             # volta ao teste
-            self.code.append(f"JUMP {do_start}")
+            self.code.append(f"JUMP {start_label}")
 
-            # label do CONTINUE (saida do ciclo)
-            self.code.append(f"{end_label}:")
+            # label de saida (CONTINUE)
+            self.code.append(f"{exit_label}:")
+            return
+
+        if kind == "goto":
+            # ('goto', label, destino)
+            destino = instr[2]
+            self.code.append(f"JUMP L{destino}")
             return
 
     def translate_expression(self, expr):
@@ -260,4 +269,19 @@ class Translator:
                 self.code.append("MUL")
             elif op.lower() == ".or.":
                 self.code.append("ADD")
+            return
+
+        if kind == "call":
+            # ('call', nome, args) - funcao built-in ou array (so MOD por agora)
+            nome = expr[1].lower()
+            args = expr[2]
+
+            if nome == "mod":
+                # MOD(a, b): empilhar a, empilhar b, emitir MOD
+                self.translate_expression(args[0])
+                self.translate_expression(args[1])
+                self.code.append("MOD")
+                return
+
+            # outras funcoes/arrays serao tratadas em fases seguintes
             return
