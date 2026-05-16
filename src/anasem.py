@@ -7,6 +7,7 @@ class SymbolTable:
     def __init__(self):
         self.addresses = {}     # {nome: endereco}
         self.types = {}         # {nome: tipo}
+        self.arrays = {}        # {nome: {'base_address': int, 'size': int, 'type': str}}
         self.next_address = 0   # proximo endereco livre
 
     def add_variable(self, name, var_type):
@@ -18,6 +19,19 @@ class SymbolTable:
         self.addresses[name] = self.next_address
         self.types[name] = var_type
         self.next_address += 1
+
+    def add_array(self, name, var_type, size):
+        if var_type not in self.VALID_TYPES:
+            raise ValueError(f"tipo desconhecido '{var_type}' na declaracao de array '{name}'.")
+        if name in self.addresses or name in self.arrays:
+            raise ValueError(f"array '{name}' ja foi declarado.")
+        base = self.next_address
+        self.arrays[name] = {'base_address': base, 'size': size, 'type': var_type}
+        self.next_address += size
+        return base
+
+    def get_array_info(self, name):
+        return self.arrays[name]
 
     def get_address(self, name):
         return self.addresses[name]
@@ -75,7 +89,14 @@ def infer_type(expr, symbol_table):
     if kind == "logic":
         return "logical"
 
-    # 'call' e outros: deixar para fases seguintes
+    if kind == "call":
+        name = expr[1]
+        if name == "mod":
+            return "integer"
+        if name in symbol_table.arrays:
+            return symbol_table.arrays[name]['type']
+        return None
+
     return None
 
 
@@ -123,7 +144,30 @@ def check_expression(expr, symbol_table):
                 raise ValueError(f"operando direito de '{expr[1].upper()}' tem de ser logical, e do tipo {right_t}.")
         return
 
-    # comparison, call e outros: recursar nos filhos sem validar tipos especificos
+    if kind == "call":
+        # ('call', nome, args)
+        name = expr[1]
+        args = expr[2]
+        for arg in args:
+            check_expression(arg, symbol_table)
+        if name == "mod":
+            if len(args) != 2:
+                raise ValueError(f"funcao 'mod' requer exactamente 2 argumentos, recebeu {len(args)}.")
+            for i, arg in enumerate(args):
+                t = infer_type(arg, symbol_table)
+                if t is not None and not is_numeric(t):
+                    raise ValueError(f"argumento {i+1} de 'mod' tem de ser numerico, e do tipo {t}.")
+        elif name in symbol_table.arrays:
+            if len(args) != 1:
+                raise ValueError(f"acesso ao array '{name}' requer exactamente 1 indice, recebeu {len(args)}.")
+            idx_t = infer_type(args[0], symbol_table)
+            if idx_t is not None and idx_t != "integer":
+                raise ValueError(f"indice de array '{name}' tem de ser integer, e do tipo {idx_t}.")
+        else:
+            raise ValueError(f"funcao/array '{name}' nao declarado.")
+        return
+
+    # comparison e outros: recursar nos filhos sem validar tipos especificos
     for child in expr[1:]:
         if isinstance(child, tuple):
             check_expression(child, symbol_table)
@@ -136,7 +180,7 @@ def check_instruction(instr, symbol_table):
     """Valida o uso de variaveis numa instrucao (e nos seus sub-nos)."""
     kind = instr[0]
 
-    if kind == "declare":
+    if kind in ("declare", "declare_array"):
         return  # ja processado na primeira passagem
 
     if kind == "assign":
@@ -201,6 +245,9 @@ def semantics(ast):
                     names = instr[3]
                     for name in names:
                         symbol_table.add_variable(name, var_type)
+                elif instr[0] == "declare_array":
+                    # ('declare_array', label, tipo, nome, tamanho)
+                    symbol_table.add_array(instr[3], instr[2], instr[4])
 
     # 2a passagem: validar uso de variaveis
     for unit in ast:
