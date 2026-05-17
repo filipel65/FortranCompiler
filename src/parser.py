@@ -179,12 +179,22 @@ def p_expression_boolean(p):
     p[0] = ("boolean", p[1])
 
 # Atribuição de variáveis a funções
-def p_expression_function_call(p):
+def p_call(p):
     """
-    expression : VAR LPAREN args_values RPAREN
+    call : VAR LPAREN args_values RPAREN
     """
     p[0] = ("call", p[1], p[3]) # chamar a função, variavel da atribuição do resultado, argumentos
 
+def p_array_access(p):
+    "array_access : VAR LPAREN expression RPAREN"
+    p[0] = ("array_access", p[1], p[3])
+
+def p_expression(p):
+    """
+    expression : call
+               | array_access
+    """
+    p[0] = p[1]
     
 def p_empty(p):
     """
@@ -233,15 +243,12 @@ def p_read_list(p):
 def p_read_item(p):
     """
     read_item : VAR
-              | VAR LPAREN VAR RPAREN
-              | VAR LPAREN NUMBER RPAREN
+              | array_access
     """
-    if len(p) == 2:
-        # variável simples
-        p[0] = ("variable", p[1])
+    if isinstance(p[1], tuple):
+        p[0] = p[1]
     else:
-        # array access (índice pode ser variável ou número)
-        p[0] = ("array_access", p[1], p[3])
+        p[0] = ("variable", p[1])
 
 def p_else_list(p):
     """
