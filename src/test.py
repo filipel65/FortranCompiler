@@ -6,6 +6,7 @@ import os
 
 
 TEST_DIR = "tests"
+OUTPUT_DIR = "outputVM_tests"
 
 
 def run_test(code, filename):
@@ -13,10 +14,8 @@ def run_test(code, filename):
     print(f"Running {filename}")
     print("==========================")
 
-    # RESET LEXER
     lexer.lineno = 1
 
-    # 1. PARSER
     ast = parser.parse(code, lexer=lexer)
 
     if not ast:
@@ -26,7 +25,6 @@ def run_test(code, filename):
     print("\nAST:")
     print(ast)
 
-    # 2. SEMÂNTICA
     try:
         st = semantics(ast)
     except Exception as e:
@@ -36,7 +34,6 @@ def run_test(code, filename):
 
     print("\nSemântica OK")
 
-    # 3. TRADUÇÃO (EWVM)
     try:
         translator = Translator(ast, st)
         code_vm = translator.translate()
@@ -48,8 +45,17 @@ def run_test(code, filename):
     print("\nEWVM CODE:")
     print(code_vm)
 
+    output_filename = filename.replace(".f", ".vm")
+    output_path = os.path.join(OUTPUT_DIR, output_filename)
+
+    with open(output_path, "w") as f:
+        f.write(code_vm.strip() + "\n")
+
 
 def main():
+    # Criar pasta output se não existir
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+
     for file in sorted(os.listdir(TEST_DIR)):
         if file.endswith(".f"):
             path = os.path.join(TEST_DIR, file)
