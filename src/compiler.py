@@ -5,8 +5,8 @@ import sys
 import os
 import argparse
 
-from Lexer import lexer
-from Parser import parser
+from lexer import lexer
+from parser import parser
 from anasem import semantics
 from tradutor import Translator
 

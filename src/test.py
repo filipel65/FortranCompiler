@@ -1,61 +1,64 @@
-from Lexer import lexer
-from Parser import parser
-
-data1 = """
-program test
-integer x 
-x = 10
-if (x .eq. 10) then
-    print *, 'OK'
-else
-    read *, x
-endif
-
-end
-"""
-
-data2 = """
-program test
-!    Querias Tudo não  era!
-logical l
-l = .false.
-end
-"""
-
-data3 = """
-      PROGRAM CONVERSOR 
-      INTEGER NUM, BASE, RESULT, CONVRT 
-       
-      PRINT *, 'INTRODUZA UM NUMERO DECIMAL INTEIRO:' 
-      READ *, NUM 
-       
-      DO 10 BASE = 2, 9 
-         RESULT = CONVRT(NUM, BASE) 
-         PRINT *, 'BASE ', BASE, ': ', RESULT 
-   10 CONTINUE 
- 
-      END 
- 
-      INTEGER FUNCTION CONVRT(N, B) 
-      INTEGER N, B, QUOT, REM, POT, VAL 
-      VAL = 0 
-      POT = 1 
-      QUOT = N 
-   20 IF (QUOT .GT. 0) THEN 
-         REM = MOD(QUOT, B) 
-         VAL = VAL + (REM * POT) 
-         QUOT = QUOT / B 
-         POT = POT * 10
-         GOTO 20 
-      ENDIF 
-      CONVRT = VAL 
-      RETURN 
-      END
-"""
+from lexer import lexer
+from parser import parser
+from anasem import semantics
+from tradutor import Translator
+import os
 
 
-lexer.input(data3)
-result = parser.parse(data3, lexer=lexer)
+TEST_DIR = "tests"
 
-print("\n===== AST =====\n")
-print(result)
+
+def run_test(code, filename):
+    print("\n==========================")
+    print(f"Running {filename}")
+    print("==========================")
+
+    # RESET LEXER
+    lexer.lineno = 1
+
+    # 1. PARSER
+    ast = parser.parse(code, lexer=lexer)
+
+    if not ast:
+        print("Erro no parser")
+        return
+
+    print("\nAST:")
+    print(ast)
+
+    # 2. SEMÂNTICA
+    try:
+        st = semantics(ast)
+    except Exception as e:
+        print("\nERRO SEMÂNTICO:")
+        print(e)
+        return
+
+    print("\nSemântica OK")
+
+    # 3. TRADUÇÃO (EWVM)
+    try:
+        translator = Translator(ast, st)
+        code_vm = translator.translate()
+    except Exception as e:
+        print("\nERRO NA TRADUÇÃO:")
+        print(e)
+        return
+
+    print("\nEWVM CODE:")
+    print(code_vm)
+
+
+def main():
+    for file in sorted(os.listdir(TEST_DIR)):
+        if file.endswith(".f"):
+            path = os.path.join(TEST_DIR, file)
+
+            with open(path, "r") as f:
+                code = f.read()
+
+            run_test(code, file)
+
+
+if __name__ == "__main__":
+    main()
