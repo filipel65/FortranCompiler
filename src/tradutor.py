@@ -15,6 +15,12 @@ class Translator:
         """Gera um label unico para uso em controlo de fluxo."""
         self.label_count += 1
         return f"{prefix}{self.label_count}"
+    
+    def emit_array_address(self, name, index_expr):
+        base = self.st.get_array_info(name)['base_address']
+        self.code.append(f"PUSHI {base}")
+        self.translate_expression(index_expr)
+        self.code.append("ADD")
 
     def translate(self):
         self.code.append("START")
@@ -78,9 +84,10 @@ class Translator:
         if kind == "read":
             # ('read', label, [vars]) - [vars] e uma lista de nomes
             for item in instr[2]:
-                self.code.append("READ")
 
                 if item[0] == "variable":
+                    self.code.append("READ")
+
                     name = item[1]
                     var_t = self.st.get_type(name)
                     if var_t == "real":
@@ -93,21 +100,11 @@ class Translator:
                 elif item[0] == "array_access":
                     name = item[1]
                     index = item[2]
-                    # Valor do indice
-                    self.translate_expression(index)
-                    # ler valor
+
                     self.code.append("READ")
-                    # converter tipo
-                    var_t = self.st.get_array_info(name)["type"]
-                    if var_t == "real":
-                        self.code.append("ATOF")
-                    else:
-                        self.code.append("ATOI")
-                    base = self.st.get_array_info(name)["base_address"]
-                    # endereço base + indice
-                    self.code.append(f"PUSHI {base}")
-                    self.code.append("ADD")
-                    self.code.append("STOREA")
+                    self.code.append("ATOI")
+                    self.emit_array_address(name, index)
+                    self.code.append("STORE")
 
             return
 
@@ -297,10 +294,8 @@ class Translator:
             name = expr[1]
             index = expr[2]
 
-            self.code.append(f"PUSHI {self.st.get_array_info(name)['base_address']}")
-            self.translate_expression(index)
-            self.code.append("ADD")
-            self.code.append("LOADA")
+            self.emit_array_address(name, index)
+            self.code.append("LOAD")
             return
 
         if kind == "call":
