@@ -14,7 +14,7 @@ class Translator:
     def new_label(self, prefix):
         """Gera um label unico para uso em controlo de fluxo."""
         self.label_count += 1
-        return f"{prefix}_{self.label_count}"
+        return f"{prefix}{self.label_count}"
 
     def translate(self):
         self.code.append("START")

@@ -256,8 +256,8 @@ def p_else_list(p):
 
 def p_args_values(p):
     """
-    args_values : args_values COMMA VAR
-               | VAR
+    args_values : args_values COMMA expression
+               | expression
                | empty
     """
     if len(p) == 4:
