@@ -82,7 +82,8 @@ As variáveis são reconhecidos por uma expressão regular geral, sendo posterio
 
 ### 3.5 Comentários
 
-Os comentários em FORTRAN começam com `!` e estendem-se até ao fim da linha. São ignorados pelo lexer, não produzindo qualquer token.
+Os comentários em FORTRAN começam com `!` e estendem-se até ao fim da linha.
+Foi decidido não analisá-los, já que iriam ser ignorados de qualquer das maneiras.
 
 
 ### 3.6 Erros
@@ -135,8 +136,8 @@ Obs.: lista de expressões, porque pode querer imprimir várias variáveis.
 
 ##### Leitura
 As instruções de leitura são representadas por:
--> ("read", label, lista de variáveis)
-Obs.: lista de variáveis, já que pode se querer ler mais do que uma.
+-> ("read", label, lista de itens)
+Obs.: lista de itens, já que se pode querer ler variáveis ou elementos de um array
 
 ##### Condicionais
 As instruções de condição são representadas por:
