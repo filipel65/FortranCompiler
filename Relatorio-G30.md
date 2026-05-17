@@ -161,6 +161,8 @@ As expressões representam valores ou operações que podem ser avaliadas durant
 Estas podem ser escritas dentro de parênteses, para saber quais expressões devem ser "feitas" primeiro.
 Também por esse motivo foi criada uma lista de prioridades, tal como a multiplicação e a divisão virem antes da soma e da subtração.
 
+Para não criar problemas entre devolver um valor de função e acessar um elemento de array (já que ambas podêm ter o mesmo formato no fortran), foram criadas algmas funções para diferenciar o 'expression' explicitamente nesses casos.
+
 ##### Aritméticas
 Todas as expressões aritméticas são representadas por:
 -> ("arithmetic", tipo da operação, expressão 1, expressão 2)
