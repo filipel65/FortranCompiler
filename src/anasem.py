@@ -96,6 +96,10 @@ def infer_type(expr, symbol_table):
         if name in symbol_table.arrays:
             return symbol_table.arrays[name]['type']
         return None
+    
+    if kind == "array_access":
+        name = expr[1]
+        return symbol_table.arrays.get(name, {}).get("type")
 
     return None
 
@@ -166,6 +170,20 @@ def check_expression(expr, symbol_table):
         else:
             raise ValueError(f"funcao/array '{name}' nao declarado.")
         return
+    
+    if kind == "array_access":
+        name = expr[1]
+        index = expr[2]
+        # Array deve ser declarado
+        if name not in symbol_table.arrays:
+            raise ValueError(f"array '{name}' nao declarado.")
+
+        check_expression(index, symbol_table)
+
+        t = infer_type(index, symbol_table)
+        if t is not None and t != "integer":
+            raise ValueError(f"indice de array '{name}' tem de ser integer.")
+        return
 
     # comparison e outros: recursar nos filhos sem validar tipos especificos
     for child in expr[1:]:
@@ -201,10 +219,23 @@ def check_instruction(instr, symbol_table):
             check_expression(expr, symbol_table)
 
     elif kind == "read":
-        # ('read', label, [vars])
-        for var in instr[2]:
-            if var not in symbol_table.addresses:
-                raise ValueError(f"variavel '{var}' usada mas nao declarada.")
+        # ('read', label, [items])
+        for item in instr[2]:
+            if item[0] == "variable":
+                name = item[1]
+                if name not in symbol_table.addresses:
+                    raise ValueError(f"variavel '{name}' usada mas nao declarada.")
+            
+            elif item[0] == "array_access":
+                name = item[1]
+                index = item[2]
+                # Verificar se o array foi declarado
+                if name not in symbol_table.arrays:
+                    raise ValueError(f"array '{name}' nao declarado.")
+                # Indice tem de ser inteiro
+                t = infer_type(index, symbol_table)
+                if t is not None and t != "integer":
+                    raise ValueError(f"indice de array '{name}' tem de ser integer.")
 
     elif kind == "if":
         # ('if', label, cond, then_instrs, else_instrs)

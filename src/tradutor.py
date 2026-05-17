@@ -77,16 +77,38 @@ class Translator:
 
         if kind == "read":
             # ('read', label, [vars]) - [vars] e uma lista de nomes
-            for var in instr[2]:
+            for item in instr[2]:
                 self.code.append("READ")
-                var_t = self.st.get_type(var)
-                if var_t == "real":
-                    self.code.append("ATOF")
-                else:
-                    # integer e logical (assumimos integer)
-                    self.code.append("ATOI")
-                addr = self.st.get_address(var)
-                self.code.append(f"STOREG {addr}")
+
+                if item[0] == "variable":
+                    name = item[1]
+                    var_t = self.st.get_type(name)
+                    if var_t == "real":
+                        self.code.append("ATOF")
+                    else:
+                        self.code.append("ATOI")
+                    addr = self.st.get_address(name)
+                    self.code.append(f"STOREG {addr}")
+                
+                elif item[0] == "array_access":
+                    name = item[1]
+                    index = item[2]
+                    # Valor do indice
+                    self.translate_expression(index)
+                    # ler valor
+                    self.code.append("READ")
+                    # converter tipo
+                    var_t = self.st.get_array_info(name)["type"]
+                    if var_t == "real":
+                        self.code.append("ATOF")
+                    else:
+                        self.code.append("ATOI")
+                    base = self.st.get_array_info(name)["base_address"]
+                    # endereço base + indice
+                    self.code.append(f"PUSHI {base}")
+                    self.code.append("ADD")
+                    self.code.append("STOREA")
+
             return
 
         if kind == "if":
@@ -269,6 +291,16 @@ class Translator:
                 self.code.append("MUL")
             elif op.lower() == ".or.":
                 self.code.append("ADD")
+            return
+
+        if kind == "array_access":
+            name = expr[1]
+            index = expr[2]
+
+            self.code.append(f"PUSHI {self.st.get_array_info(name)['base_address']}")
+            self.translate_expression(index)
+            self.code.append("ADD")
+            self.code.append("LOADA")
             return
 
         if kind == "call":
