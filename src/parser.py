@@ -222,13 +222,26 @@ def p_var_list(p):
 
 def p_read_list(p):
     """
-    read_list : read_list COMMA VAR
-              | VAR
+    read_list : read_list COMMA read_item
+              | read_item
     """
     if len(p) == 4:
         p[0] = p[1] + [p[3]]
     else:
         p[0] = [p[1]]
+
+def p_read_item(p):
+    """
+    read_item : VAR
+              | VAR LPAREN VAR RPAREN
+              | VAR LPAREN NUMBER RPAREN
+    """
+    if len(p) == 2:
+        # variável simples
+        p[0] = ("variable", p[1])
+    else:
+        # array access (índice pode ser variável ou número)
+        p[0] = ("array_access", p[1], p[3])
 
 def p_else_list(p):
     """
@@ -243,8 +256,8 @@ def p_else_list(p):
 
 def p_args_values(p):
     """
-    args_values : args_values COMMA expression
-               | expression
+    args_values : args_values COMMA VAR
+               | VAR
                | empty
     """
     if len(p) == 4:
