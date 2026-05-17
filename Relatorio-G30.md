@@ -14,8 +14,7 @@ A linguagem suporta:
 - Entrada e saída (`read`, `print`)
 - Funções
 
-O compilador traduz código FORTRAN para código da EWVM (Educational Web Virtual Machine), uma máquina virtual de pilha desenvolvida pela Universidade do Minho, acessível em https://ewvm.epl.di.uminho.pt.
-
+O compilador traduz código FORTRAN para código da EWVM disponibilizada pela equipa docente.
 
 
 ## 2. Arquitetura do Sistema
@@ -343,10 +342,10 @@ O compilador foi testado com os exemplos do enunciado:
 | 1. Olá Mundo | OK |
 | 2. Fatorial | OK |
 | 3. Verificação de Número Primo | OK |
-| 4. Soma de Lista de Inteiros | Limitações (ver secção 9) |
-| 5. Conversor de Bases | Limitações (ver secção 9) |
+| 4. Soma de Lista de Inteiros | Análise semântica OK; gerador rejeita acesso a arrays (ver secção 9) |
+| 5. Conversor de Bases | Não suportado — usa funções definidas pelo utilizador (ver secção 9) |
 
-Para cada exemplo foi criado um ficheiro `.f` correspondente. O `.vm` gerado foi validado manualmente na EWVM.
+Os ficheiros `.f` de teste encontram-se em `src/tests/` e os respetivos `.vm` gerados (apenas dos exemplos que compilam) em `src/outputVM_tests/`. Cada `.vm` foi validado manualmente na EWVM com inputs típicos do enunciado.
 
 
 
@@ -365,11 +364,13 @@ Para cada exemplo foi criado um ficheiro `.f` correspondente. O `.vm` gerado foi
 
 - **Decisão de promoção de tipos.** Há vários sítios onde é preciso emitir `ITOF` ou `FTOI`: em operações aritméticas mistas, em comparações, e em atribuições. A lógica é semelhante em todos, mas tem detalhes diferentes.
 
+- **Acesso a elementos de arrays na EWVM.** A EWVM requer instruções específicas (`STOREN`/`LOADN`, ou `STORE n`/`LOAD n` com operando) e um protocolo de empilhamento para aceder a posições de um array, distinto do utilizado para variáveis simples. Não foi possível implementar este protocolo corretamente a tempo da entrega. Para evitar gerar `.vm` que falham em runtime na EWVM, optou-se por o gerador rejeitar explicitamente o acesso a arrays com uma exceção clara.
+
 
 ### 9.2 Limitações Conhecidas
 
 - **Funções definidas pelo utilizador.** O parser aceita declarações de funções, mas a análise semântica e o tradutor não as tratam. O Exemplo 5 do enunciado (Conversor de Bases) depende disto.
-- **Atribuição a elementos de arrays.** O parser não suporta `NUMS(I) = ...` no lado esquerdo de uma atribuição. Por isso o Exemplo 4 (Soma de Array) não é totalmente compilável.
+- **Geração de código para arrays.** A tabela de símbolos e a análise semântica suportam arrays completamente (declaração, validação de índices, distinção entre acesso a array e chamada de função). O parser também aceita declarações e acessos. No entanto, a geração de código para `NUMS(I)` (em leitura, escrita ou atribuição) não foi totalmente concluída devido ao protocolo específico da EWVM mencionado em 9.1. O gerador levanta `NotImplementedError` quando encontra um acesso a array, em vez de produzir um `.vm` incorreto. Por isso o Exemplo 4 (Soma de Array) não gera ficheiro `.vm` final.
 - **Validação de labels do GOTO.** A análise semântica não verifica se o label de destino de um `GOTO` existe efetivamente no programa.
 - **Optimização de código.** Não foi implementada nenhuma otimização — o código gerado segue diretamente a estrutura da AST.
 

@@ -15,12 +15,6 @@ class Translator:
         """Gera um label unico para uso em controlo de fluxo."""
         self.label_count += 1
         return f"{prefix}{self.label_count}"
-    
-    def emit_array_address(self, name, index_expr):
-        base = self.st.get_array_info(name)['base_address']
-        self.code.append(f"PUSHI {base}")
-        self.translate_expression(index_expr)
-        self.code.append("ADD")
 
     def translate(self):
         self.code.append("START")
@@ -98,14 +92,10 @@ class Translator:
                     self.code.append(f"STOREG {addr}")
                 
                 elif item[0] == "array_access":
-                    name = item[1]
-                    index = item[2]
-
-                    self.code.append("READ")
-                    self.code.append("ATOI")
-                    self.emit_array_address(name, index)
-                    self.code.append("STORE")
-
+                    raise NotImplementedError(
+                        f"acesso a array '{item[1]}' nao suportado na geracao de codigo"
+                    )
+                    
             return
 
         if kind == "if":
@@ -291,12 +281,9 @@ class Translator:
             return
 
         if kind == "array_access":
-            name = expr[1]
-            index = expr[2]
-
-            self.emit_array_address(name, index)
-            self.code.append("LOAD")
-            return
+            raise NotImplementedError(
+                f"acesso a array '{expr[1]}' nao suportado na geracao de codigo"
+            )
 
         if kind == "call":
             # ('call', nome, args) - funcao built-in ou array (so MOD por agora)
